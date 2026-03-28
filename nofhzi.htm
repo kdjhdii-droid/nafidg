@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>آلة حاسبة متطورة | Scientific Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .calculator {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            width: 100%;
+            max-width: 500px;
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* شاشة العرض */
+        .display {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            padding: 30px 20px;
+            text-align: right;
+            color: white;
+        }
+
+        .previous-operand {
+            font-size: 1.2rem;
+            color: #94a3b8;
+            min-height: 32px;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .current-operand {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-top: 10px;
+            word-wrap: break-word;
+            word-break: break-all;
+            min-height: 60px;
+        }
+
+        /* أزرار التحويل بين الوضعين */
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background: #f1f5f9;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: #e2e8f0;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 10px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+        }
+
+        /* أزرار الآلة الحاسبة */
+        .buttons {
+            padding: 20px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .basic-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .scientific-buttons {
+            display: none;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .scientific-buttons.show {
+            display: grid;
+        }
+
+        button {
+            padding: 15px;
+            font-size: 1.2rem;
+            border: none;
+            background: #f8fafc;
+            cursor: pointer;
+            border-radius: 15px;
+            transition: all 0.2s;
+            font-weight: bold;
+            font-family: inherit;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .operator {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .equals {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .clear {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .function {
+            background: #e0e7ff;
+            color: #4f46e5;
+        }
+
+        .scientific {
+            background: #f3e8ff;
+            color: #9333ea;
+        }
+
+        .memory {
+            background: #d9f99d;
+            color: #65a30d;
+        }
+
+        /* أزرار خاصة */
+        .span-2 {
+            grid-column: span 2;
+        }
+
+        /* Responsive */
+        @media (max-width: 500px) {
+            .calculator {
+                max-width: 100%;
+            }
+            
+            button {
+                padding: 12px;
+                font-size: 1rem;
+            }
+            
+            .current-operand {
+                font-size: 2rem;
+            }
+        }
+
+        /* تأثيرات إضافية */
+        .history-panel {
+            background: #f8fafc;
+            padding: 15px;
+            border-top: 1px solid #e2e8f0;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .history-title {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-list {
+            list-style: none;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+
+        .history-list li {
+            padding: 5px;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-align: right;
+        }
+
+        .history-list li:hover {
+            background: #e2e8f0;
+        }
+
+        .clear-history {
+            background: none;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 0.8rem;
+            padding: 5px;
+            box-shadow: none;
+        }
+
+        .clear-history:hover {
+            transform: none;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="previous-operand" id="previousOperand"></div>
+            <div class="current-operand" id="currentOperand">0</div>
+        </div>
+
+        <div class="mode-toggle">
+            <button class="mode-btn active" onclick="setMode('basic')">عادي</button>
+            <button class="mode-btn" onclick="setMode('scientific')">علمي</button>
+        </div>
+
+        <div class="buttons">
+            <!-- الأزرار العلمية -->
+            <div class="scientific-buttons" id="scientificButtons">
+                <button class="scientific" onclick="appendFunction('sin(')">sin</button>
+                <button class="scientific" onclick="appendFunction('cos(')">cos</button>
+                <button class="scientific" onclick="appendFunction('tan(')">tan</button>
+                <button class="scientific" onclick="appendFunction('log(')">log</button>
+                <button class="scientific" onclick="appendFunction('ln(')">ln</button>
+                <button class="scientific" onclick="appendFunction('sqrt(')">√</button>
+                <button class="scientific" onclick="appendOperator('^')">xʸ</button>
+                <button class="scientific" onclick="appendNumber('π')">π</button>
+                <button class="scientific" onclick="appendNumber('e')">e</button>
+                <button class="scientific" onclick="appendFunction('abs(')">|x|</button>
+                <button class="scientific" onclick="appendOperator('!')">!</button>
+                <button class="scientific" onclick="appendNumber('(')">(</button>
+                <button class="scientific" onclick="appendNumber(')')">)</button>
+                <button class="scientific" onclick="appendNumber('%')">%</button>
+                <button class="scientific" onclick="calculateFactorial()">n!</button>
+                <button class="scientific" onclick="calculateSquare()">x²</button>
+            </div>
+
+            <!-- الأزرار الأساسية -->
+            <div class="basic-buttons">
+                <button class="clear" onclick="clearDisplay()">AC</button>
+                <button class="clear" onclick="deleteLast()">⌫</button>
+                <button class="memory" onclick="memoryRecall()">MR</button>
+                <button class="operator" onclick="appendOperator('/')">÷</button>
+                
+                <button onclick="appendNumber('7')">7</button>
+                <button onclick="appendNumber('8')">8</button>
+                <button onclick="appendNumber('9')">9</button>
+                <button class="operator" onclick="appendOperator('*')">×</button>
+                
+                <button onclick="appendNumber('4')">4</button>
+                <button onclick="appendNumber('5')">5</button>
+                <button onclick="appendNumber('6')">6</button>
+                <button class="operator" onclick="appendOperator('-')">-</button>
+                
+                <button onclick="appendNumber('1')">1</button>
+                <button onclick="appendNumber('2')">2</button>
+                <button onclick="appendNumber('3')">3</button>
+                <button class="operator" onclick="appendOperator('+')">+</button>
+                
+                <button onclick="appendNumber('0')">0</button>
+                <button onclick="appendNumber('.')">.</button>
+                <button class="equals span-2" onclick="calculate()">=</button>
+            </div>
+        </div>
+
+        <div class="history-panel">
+            <div class="history-title">
+                <span>📝 سجل العمليات</span>
+                <button class="clear-history" onclick="clearHistory()">مسح الكل</button>
+            </div>
+            <ul class="history-list" id="historyList">
+                <li style="color: #94a3b8; text-align: center;">لا توجد عمليات سابقة</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let currentOperand = '0';
+        let previousOperand = '';
+        let operation = null;
+        let memory = 0;
+        let history = [];
+        let currentMode = 'basic';
+
+        // تحديث الشاشة
+        function updateDisplay() {
+            const currentElement = document.getElementById('currentOperand');
+            const previousElement = document.getElementById('previousOperand');
+            
+            currentElement.textContent = currentOperand;
+            
+            if (operation !== null && previousOperand !== '') {
+                previousElement.textContent = `${previousOperand} ${getOperationSymbol(operation)}`;
+            } else {
+                previousElement.textContent = previousOperand;
+            }
+        }
+
+        // الحصول على رمز العملية
+        function getOperationSymbol(op) {
+            const symbols = {
+                '+': '+',
+                '-': '-',
+                '*': '×',
+                '/': '÷',
+                '^': '^'
+            };
+            return symbols[op] || op;
+        }
+
+        // إضافة رقم
+        function appendNumber(number) {
+            if (number === '.' && currentOperand.includes('.')) return;
+            if (currentOperand === '0' && number !== '.') {
+                currentOperand = number.toString();
+            } else {
+                currentOperand += number.toString();
+            }
+            updateDisplay();
+        }
+
+        // إضافة دالة علمية
+        function appendFunction(func) {
+            if (currentOperand === '0') currentOperand = '';
+            currentOperand += func;
+            updateDisplay();
+        }
+
+        // إضافة عملية
+        function appendOperator(op) {
+            if (currentOperand === '' && previousOperand === '') return;
+            
+            if (previousOperand !== '' && operation !== null) {
+                calculate();
+            }
+            
+            operation = op;
+            previousOperand = currentOperand;
+            currentOperand = '0';
+            updateDisplay();
+        }
+
+        // حساب النتيجة
+        function calculate() {
+            if (previousOperand === '' || operation === null) return;
+            
+            let result;
+            const prev = parseFloat(previousOperand);
+            const current = parseFloat(currentOperand);
+            
+            if (isNaN(prev) || isNaN(current)) return;
+            
+            switch (operation) {
+                case '+':
+                    result = prev + current;
+                    break;
+                case '-':
+                    result = prev - current;
+                    break;
+                case '*':
+                    result = prev * current;
+                    break;
+                case '/':
+                    if (current === 0) {
+                        alert('لا يمكن القسمة على صفر');
+                        clearDisplay();
+                        return;
+                    }
+                    result = prev / current;
+                    break;
+                case '^':
+                    result = Math.pow(prev, current);
+                    break;
+                default:
+                    return;
+            }
+            
+            // معالجة التعبيرات الرياضية
+            if (currentOperand.includes('sin') || currentOperand.includes('cos') || 
+                currentOperand.includes('tan') || currentOperand.includes('log') ||
+                currentOperand.includes('ln') || currentOperand.includes('sqrt') ||
+                currentOperand.includes('abs')) {
+                try {
+                    let expression = currentOperand;
+                    expression = expression.replace(/π/g, Math.PI);
+                    expression = expression.replace(/e/g, Math.E);
+                    result = evaluateExpression(expression);
+                } catch (e) {
+                    alert('خطأ في الصيغة الرياضية');
+                    clearDisplay();
+                    return;
+                }
+            }
+            
+            // إضافة للسجل
+            const historyEntry = `${previousOperand} ${getOperationSymbol(operation)} ${currentOperand} = ${result}`;
+            addToHistory(historyEntry);
+            
+            currentOperand = result.toString();
+            previousOperand = '';
+            operation = null;
+            updateDisplay();
+        }
+
+        // تقييم التعبير الرياضي
+        function evaluateExpression(expression) {
+            expression = expression.replace(/sin\(([^)]+)\)/g, (_, match) => {
+                return Math.sin(evaluateExpression(match) * Math.PI / 180);
+            });
+            expression = expression.replace(/cos\(([^)]+)\)/g, (_, match) => {
+                return Math.cos(evaluateExpression(match) * Math.PI / 180);
+            });
+            expression = expression.replace(/tan\(([^)]+)\)/g, (_, match) => {
+                return Math.tan(evaluateExpression(match) * Math.PI / 180);
+            });
+            expression = expression.replace(/log\(([^)]+)\)/g, (_, match) => {
+                return Math.log10(evaluateExpression(match));
+            });
+            expression = expression.replace(/ln\(([^)]+)\)/g, (_, match) => {
+                return Math.log(evaluateExpression(match));
+            });
+            expression = expression.replace(/sqrt\(([^)]+)\)/g, (_, match) => {
+                return Math.sqrt(evaluateExpression(match));
+            });
+            expression = expression.replace(/abs\(([^)]+)\)/g, (_, match) => {
+                return Math.abs(evaluateExpression(match));
+            });
+            
+            return Function('"use strict";return (' + expression + ')')();
+        }
+
+        // حساب المضروب
+        function calculateFactorial() {
+            if (currentOperand === '') return;
+            let num = parseFloat(currentOperand);
+            if (isNaN(num) || num < 0 || !Number.isInteger(num)) {
+                alert('الرجاء إدخال عدد صحيح موجب');
+                return;
+            }
+            
+            let result = 1;
+            for (let i = 2; i <= num; i++) {
+                result *= i;
+            }
+            
+            addToHistory(`${num}! = ${result}`);
+            currentOperand = result.toString();
+            updateDisplay();
+        }
+
+        // حساب المربع
+        function calculateSquare() {
+            if (currentOperand === '') return;
+            let num = parseFloat(currentOperand);
+            let result = num * num;
+            addToHistory(`${num}² = ${result}`);
+            currentOperand = result.toString();
+            updateDisplay();
+        }
+
+        // مسح الشاشة
+        function clearDisplay() {
+            currentOperand = '0';
+            previousOperand = '';
+            operation = null;
+            updateDisplay();
+        }
+
+        // حذف آخر رقم
+        function deleteLast() {
+            if (currentOperand.length === 1 || (currentOperand === '0')) {
+                currentOperand = '0';
+            } else {
+                currentOperand = currentOperand.slice(0, -1);
+                if (currentOperand === '') currentOperand = '0';
+            }
+            updateDisplay();
+        }
+
+        // ذاكرة
+        function memoryRecall() {
+            if (memory !== 0) {
+                currentOperand = memory.toString();
+                updateDisplay();
+            }
+        }
+
+        // إضافة للسجل
+        function addToHistory(entry) {
+            history.unshift(entry);
+            if (history.length > 10) history.pop();
+            updateHistoryDisplay();
+        }
+
+        // تحديث عرض السجل
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            if (history.length === 0) {
+                historyList.innerHTML = '<li style="color: #94a3b8; text-align: center;">لا توجد عمليات سابقة</li>';
+                return;
+            }
+            
+            historyList.innerHTML = history.map(item => 
+                `<li onclick="useHistoryItem('${item.replace(/'/g, "\\'")}')">${item}</li>`
+            ).join('');
+        }
+
+        // استخدام عنصر من السجل
+        function useHistoryItem(item) {
+            const result = item.split('=')[1].trim();
+            currentOperand = result;
+            previousOperand = '';
+            operation = null;
+            updateDisplay();
+        }
+
+        // مسح السجل
+        function clearHistory() {
+            history = [];
+            updateHistoryDisplay();
+        }
+
+        // تغيير الوضع (عادي/علمي)
+        function setMode(mode) {
+            currentMode = mode;
+            const scientificButtons = document.getElementById('scientificButtons');
+            const modeBtns = document.querySelectorAll('.mode-btn');
+            
+            modeBtns.forEach(btn => btn.classList.remove('active'));
+            
+            if (mode === 'scientific') {
+                scientificButtons.classList.add('show');
+                modeBtns[1].classList.add('active');
+            } else {
+                scientificButtons.classList.remove('show');
+                modeBtns[0].classList.add('active');
+            }
+        }
+
+        // دعم لوحة المفاتيح
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+            
+            if (key >= '0' && key <= '9') appendNumber(key);
+            else if (key === '.') appendNumber('.');
+            else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                if (key === '*') appendOperator('*');
+                else if (key === '/') appendOperator('/');
+                else appendOperator(key);
+            }
+            else if (key === 'Enter' || key === '=') calculate();
+            else if (key === 'Escape') clearDisplay();
+            else if (key === 'Backspace') deleteLast();
+            else if (key === '%') appendNumber('%');
+            else if (key === '(') appendNumber('(');
+            else if (key === ')') appendNumber(')');
+        });
+
+        // تهيئة الآلة الحاسبة
+        updateDisplay();
+    </script>
+</body>
+</html>
